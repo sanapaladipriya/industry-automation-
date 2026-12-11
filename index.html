@@ -1,0 +1,867 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Industrial Safety Control Room</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root {
+  --bg:#08111f;
+  --panel:#111e30;
+  --panel2:#192a40;
+  --border:#263a52;
+  --text:#edf4ff;
+  --muted:#91a4bd;
+  --blue:#38bdf8;
+  --green:#22c993;
+  --red:#ff5268;
+  --yellow:#ffc857;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:radial-gradient(circle at top left,#17314c,transparent 38%),var(--bg);
+  color:var(--text);
+  font-family:Segoe UI,Arial,sans-serif;
+}
+header {
+  padding:20px 4%;
+  background:#101d2e;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+}
+.brand {display:flex;align-items:center;gap:13px}
+.logo {
+  background:linear-gradient(135deg,#159dc9,#2866c4);
+  width:45px;height:45px;border-radius:13px;
+  display:grid;place-items:center;font-size:22px;
+}
+h1 {font-size:18px;margin:0}
+.sub {font-size:11px;color:var(--muted);margin-top:5px}
+.connection {
+  padding:9px 14px;border-radius:20px;
+  background:#173a34;color:var(--green);font-size:12px;
+}
+.connection.offline {background:#481f2a;color:#ff8290}
+main {width:93%;max-width:1450px;margin:28px auto}
+.heading {
+  display:flex;justify-content:space-between;
+  align-items:center;gap:10px;margin:28px 0 15px;
+}
+.heading h2 {font-size:17px;margin:0}
+.heading span {font-size:11px;color:var(--muted)}
+.grid {
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:14px;
+}
+.card,.panel {
+  background:linear-gradient(145deg,#17283d,#101d2e);
+  border:1px solid var(--border);
+  border-radius:15px;padding:19px;
+  transition:.3s;
+  animation:appear .6s ease both;
+}
+.card:hover,.panel:hover {
+  transform:translateY(-3px);
+  border-color:#38bdf866;
+}
+@keyframes appear {
+  from {opacity:0;transform:translateY(15px)}
+  to {opacity:1;transform:translateY(0)}
+}
+.metric-top {display:flex;justify-content:space-between;align-items:center}
+.metric-icon {
+  width:40px;height:40px;border-radius:12px;
+  display:grid;place-items:center;background:#28415b;font-size:20px;
+}
+.small-label {font-size:12px;color:var(--muted);margin-top:15px}
+.value {font-size:27px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.unit {font-size:13px;color:var(--muted)}
+.metric-bottom {font-size:11px;color:var(--muted);margin-top:12px}
+.tag {
+  font-size:10px;padding:6px 9px;border-radius:20px;
+  background:#173a34;color:var(--green);
+}
+.tag.warning {background:#483b20;color:var(--yellow)}
+.tag.danger {background:#4b202b;color:#ff8290}
+
+.alert {
+  display:flex;justify-content:space-between;align-items:center;
+  gap:15px;flex-wrap:wrap;padding:20px;
+  border:1px solid var(--border);border-radius:15px;
+  background:#14283c;margin-top:17px;transition:.3s;
+}
+.alert.danger {
+  background:#401b29;border-color:var(--red);
+  animation:flash 1.1s infinite alternate;
+}
+@keyframes flash {
+  to {box-shadow:0 0 22px #ff526855}
+}
+.alert h3 {font-size:15px;margin:0 0 7px}
+.alert p {font-size:12px;color:var(--muted);margin:0}
+.alert.danger p {color:#ffd5da}
+button {
+  border:0;border-radius:8px;padding:11px 15px;
+  cursor:pointer;color:white;font-weight:600;font-size:12px;
+  transition:.2s;
+}
+button:hover {filter:brightness(1.15);transform:translateY(-2px)}
+.blue-btn {background:#167fbd}
+.grey-btn {background:#33465e}
+.red-btn {background:#b5364d}
+.buttons {display:flex;gap:9px;flex-wrap:wrap}
+
+.two-col {
+  display:grid;grid-template-columns:1.35fr 1fr;gap:15px;
+}
+.panel-title {
+  display:flex;justify-content:space-between;
+  align-items:center;margin-bottom:15px;gap:10px;
+}
+.panel-title h3 {font-size:14px;margin:0}
+.panel-title span {font-size:11px;color:var(--muted)}
+.camera-frame {
+  height:340px;background:#030912;border:1px solid #30435b;
+  border-radius:12px;overflow:hidden;position:relative;
+  display:grid;place-items:center;
+}
+.camera-frame img {
+  width:100%;height:100%;object-fit:contain;display:none;
+}
+.camera-overlay {
+  position:absolute;top:12px;left:12px;z-index:2;
+  background:#091321dd;padding:7px 10px;
+  border-radius:20px;font-size:10px;
+}
+.camera-placeholder {
+  text-align:center;color:var(--muted);
+  padding:20px;font-size:13px;line-height:1.8;
+}
+.camera-buttons {display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.note {font-size:11px;color:var(--muted);line-height:1.6;margin-top:12px}
+
+.chart-grid {
+  display:grid;grid-template-columns:1fr 1fr;gap:15px;
+}
+.chart-area {height:230px;position:relative}
+.info-grid {
+  display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+}
+.info {
+  background:#192a40;border-radius:10px;padding:15px;
+}
+.info p {font-size:11px;color:var(--muted);margin:0 0 8px}
+.info strong {font-size:12px;overflow-wrap:anywhere}
+footer {
+  text-align:center;padding:25px;
+  color:var(--muted);font-size:11px;
+}
+.hidden {display:none!important}
+
+@media(max-width:1050px) {
+  .grid {grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:750px) {
+  .two-col,.chart-grid {grid-template-columns:1fr}
+  header {align-items:flex-start}
+}
+@media(max-width:480px) {
+  .grid {grid-template-columns:repeat(2,1fr);gap:9px}
+  .card {padding:13px}
+  .value {font-size:22px}
+  .info-grid {grid-template-columns:1fr}
+  .camera-frame {height:240px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">🛡️</div>
+    <div>
+      <h1>INDUSTRIAL SAFETY CONTROL ROOM</h1>
+      <div class="sub">IoT Monitoring & Live Surveillance System</div>
+    </div>
+  </div>
+  <div class="connection offline" id="tsConnection">
+    ● ThingSpeak Connecting
+  </div>
+</header>
+
+<main>
+
+  <div class="heading">
+    <h2>System Overview</h2>
+    <span>Real-time sensor monitoring</span>
+  </div>
+
+  <section class="grid">
+
+    <div class="card">
+      <div class="metric-top">
+        <span class="metric-icon">🔥</span>
+        <span class="tag" id="flameTag">WAITING</span>
+      </div>
+      <div class="small-label">Flame Sensor</div>
+      <div class="value" id="flameValue">--</div>
+      <div class="metric-bottom" id="flameInfo">Fire detection status</div>
+    </div>
+
+    <div class="card">
+      <div class="metric-top">
+        <span class="metric-icon">☁️</span>
+        <span class="tag" id="gasTag">WAITING</span>
+      </div>
+      <div class="small-label">MQ-2 Gas Sensor</div>
+      <div class="value" id="gasValue">--</div>
+      <div class="metric-bottom">Raw ADC reading</div>
+    </div>
+
+    <div class="card">
+      <div class="metric-top">
+        <span class="metric-icon">🌡️</span>
+        <span class="tag">DHT11</span>
+      </div>
+      <div class="small-label">Temperature</div>
+      <div class="value"><span id="tempValue">--</span><span class="unit"> °C</span></div>
+      <div class="metric-bottom">Environmental temperature</div>
+    </div>
+
+    <div class="card">
+      <div class="metric-top">
+        <span class="metric-icon">💧</span>
+        <span class="tag">DHT11</span>
+      </div>
+      <div class="small-label">Humidity</div>
+      <div class="value"><span id="humidityValue">--</span><span class="unit"> %</span></div>
+      <div class="metric-bottom">Relative humidity</div>
+    </div>
+
+    <div class="card">
+      <div class="metric-top">
+        <span class="metric-icon">🚶</span>
+        <span class="tag" id="pirTag">WAITING</span>
+      </div>
+      <div class="small-label">PIR Motion</div>
+      <div class="value" id="pirValue">--</div>
+      <div class="metric-bottom" id="pirInfo">Movement monitoring</div>
+    </div>
+
+  </section>
+
+  <div class="alert" id="fireAlert">
+    <div>
+      <h3 id="alertTitle">🟢 SYSTEM STATUS: NORMAL</h3>
+      <p id="alertMessage">Monitoring all connected sensors.</p>
+    </div>
+    <div class="buttons">
+      <button class="blue-btn" onclick="enableAlarm()">Enable Alarm Sound</button>
+      <button class="red-btn" onclick="silenceAlarm()">Silence Alarm</button>
+    </div>
+  </div>
+
+  <div class="heading">
+    <h2>Live Surveillance</h2>
+    <span>Android IP Webcam</span>
+  </div>
+
+  <section class="two-col">
+
+    <div class="panel">
+      <div class="panel-title">
+        <h3>📹 Live Camera Feed</h3>
+        <span id="cameraStatus">Connecting...</span>
+      </div>
+
+      <div class="camera-frame">
+        <div class="camera-overlay">● LIVE CAMERA</div>
+        <img id="cameraImage" alt="Android IP Webcam">
+        <div class="camera-placeholder" id="cameraPlaceholder">
+          <div style="font-size:35px">📷</div>
+          Connecting to Android IP Webcam...<br>
+          Keep your phone connected to the same Wi-Fi.
+        </div>
+      </div>
+
+      <div class="camera-buttons">
+        <button class="blue-btn" onclick="connectCamera()">Reconnect Camera</button>
+        <button class="grey-btn" onclick="openCamera()">Open Camera Page</button>
+      </div>
+
+      <p class="note">
+        Camera source: Android IP Webcam HTTP stream.
+      </p>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">
+        <h3>🚨 Emergency Monitoring</h3>
+        <span>Fire alert system</span>
+      </div>
+
+      <div class="alert" id="alarmStatus" style="margin:0">
+        <div>
+          <h3 id="alarmTitle">Alarm inactive</h3>
+          <p id="alarmInfo">Enable browser sound to receive alerts.</p>
+        </div>
+      </div>
+
+      <p class="note">
+        When the ThingSpeak flame field reports fire detection,
+        the dashboard displays an emergency warning and plays
+        an audible alarm if sound has been enabled.
+      </p>
+
+      <div class="info" style="margin-top:20px">
+        <p>Last sensor update</p>
+        <strong id="updatedAt">Waiting for data</strong>
+      </div>
+
+      <div class="info" style="margin-top:10px">
+        <p>Camera connection</p>
+        <strong id="cameraInfo">Waiting...</strong>
+      </div>
+    </div>
+
+  </section>
+
+  <div class="heading">
+    <h2>Sensor Analytics</h2>
+    <span>Latest 20 ThingSpeak readings</span>
+  </div>
+
+  <section class="chart-grid">
+
+    <div class="panel">
+      <div class="panel-title"><h3>🌡️ Temperature History</h3><span>°C</span></div>
+      <div class="chart-area"><canvas id="tempChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><h3>💧 Humidity History</h3><span>%</span></div>
+      <div class="chart-area"><canvas id="humidityChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><h3>☁️ Gas History</h3><span>Raw ADC</span></div>
+      <div class="chart-area"><canvas id="gasChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title"><h3>🔥 Flame History</h3><span>0 / 1</span></div>
+      <div class="chart-area"><canvas id="flameChart"></canvas></div>
+    </div>
+
+  </section>
+
+  <div class="heading">
+    <h2>Connection Information</h2>
+  </div>
+
+  <section class="info-grid">
+    <div class="info">
+      <p>ThingSpeak Channel ID</p>
+      <strong>3617812</strong>
+    </div>
+    <div class="info">
+      <p>Sensor Controller</p>
+      <strong>ESP8266</strong>
+    </div>
+    <div class="info">
+      <p>Camera Device</p>
+      <strong>Android Phone / IP Webcam</strong>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  INDUSTRIAL SAFETY MONITORING SYSTEM<br><br>
+  IoT + CLOUD MONITORING + LIVE VIDEO SURVEILLANCE
+  <br><br>
+  Prototype only. Not a certified emergency safety system.
+</footer>
+
+<script>
+
+// ============================================
+// 1. THINGSPEAK CONFIGURATION
+// ============================================
+
+const CHANNEL_ID = "3617812";
+
+// Replace with your NEW ThingSpeak READ API key.
+// Never use the WRITE API key in frontend code.
+const READ_API_KEY = "PASTE_NEW_READ_API_KEY_HERE";
+
+const THINGSPEAK_URL =
+  `https://api.thingspeak.com/channels/${CHANNEL_ID}/feeds.json?api_key=${READ_API_KEY}&results=20`;
+
+// FIELD MAPPING
+// Field 1 = Flame
+// Field 2 = MQ2 gas
+// Field 3 = Temperature
+// Field 4 = Humidity
+// Field 5 = PIR
+
+// ============================================
+// 2. IP WEBCAM CONFIGURATION
+// ============================================
+
+const CAMERA_PAGE =
+  "http://[2409:40f0:3034:b928:4449:5fff:fe66:2c7f]:8080/";
+
+const CAMERA_STREAM = CAMERA_PAGE + "video";
+
+const cameraImage = document.getElementById("cameraImage");
+const cameraPlaceholder = document.getElementById("cameraPlaceholder");
+
+let cameraTimeout = null;
+
+function connectCamera() {
+
+  clearTimeout(cameraTimeout);
+
+  cameraImage.style.display = "none";
+  cameraPlaceholder.style.display = "block";
+
+  document.getElementById("cameraStatus").textContent = "Connecting...";
+  document.getElementById("cameraInfo").textContent = "Connecting...";
+
+  cameraImage.src = CAMERA_STREAM + "?t=" + Date.now();
+
+  cameraTimeout = setTimeout(() => {
+    if (cameraImage.style.display !== "block") {
+      document.getElementById("cameraStatus").textContent = "Not responding";
+      document.getElementById("cameraInfo").textContent = "Check camera URL and Wi-Fi";
+      cameraPlaceholder.innerHTML =
+        "Camera is not responding.<br>Check that IP Webcam server is running and /video is accessible.";
+    }
+  }, 10000);
+}
+
+cameraImage.onload = function() {
+  clearTimeout(cameraTimeout);
+  cameraImage.style.display = "block";
+  cameraPlaceholder.style.display = "none";
+
+  document.getElementById("cameraStatus").textContent = "Connected";
+  document.getElementById("cameraInfo").textContent = "Connected to Android phone";
+};
+
+cameraImage.onerror = function() {
+  clearTimeout(cameraTimeout);
+  cameraImage.style.display = "none";
+  cameraPlaceholder.style.display = "block";
+
+  document.getElementById("cameraStatus").textContent = "Disconnected";
+  document.getElementById("cameraInfo").textContent = "Stream unavailable";
+
+  cameraPlaceholder.innerHTML =
+    "Unable to load video stream.<br>Check the IP Webcam application and stream address.";
+};
+
+function openCamera() {
+  window.open(CAMERA_PAGE, "_blank");
+}
+
+// ============================================
+// 3. CHART CONFIGURATION
+// ============================================
+
+Chart.defaults.color = "#91a4bd";
+Chart.defaults.font.family = "Segoe UI";
+
+function makeChart(id, label, color, min, max) {
+
+  return new Chart(document.getElementById(id), {
+    type: "line",
+    data: {
+      labels: [],
+      datasets: [{
+        label: label,
+        data: [],
+        borderColor: color,
+        backgroundColor: color + "22",
+        borderWidth: 2,
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: {duration: 450},
+      plugins: {
+        legend: {display: false}
+      },
+      scales: {
+        x: {
+          grid: {display: false},
+          ticks: {maxTicksLimit: 6}
+        },
+        y: {
+          min: min,
+          max: max,
+          grid: {color: "#263a52"}
+        }
+      }
+    }
+  });
+}
+
+const charts = {
+  temp: makeChart("tempChart","Temperature","#38bdf8"),
+  humidity: makeChart("humidityChart","Humidity","#22c993",0,100),
+  gas: makeChart("gasChart","Gas","#ffc857"),
+  flame: makeChart("flameChart","Flame","#ff5268",0,1)
+};
+
+// ============================================
+// 4. ALARM SOUND CONFIGURATION
+// ============================================
+
+let audioContext = null;
+let alarmOscillator = null;
+let alarmGain = null;
+let alarmInterval = null;
+
+let soundEnabled = false;
+let fireDetected = false;
+let alarmSilenced = false;
+
+async function enableAlarm() {
+
+  try {
+    const AudioClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioClass) {
+      alert("Your browser does not support audio.");
+      return;
+    }
+
+    if (!audioContext) {
+      audioContext = new AudioClass();
+    }
+
+    if (audioContext.state === "suspended") {
+      await audioContext.resume();
+    }
+
+    soundEnabled = true;
+    alarmSilenced = false;
+
+    if (fireDetected) {
+      startAlarm();
+    } else {
+      document.getElementById("alarmInfo").textContent =
+        "Sound enabled. Waiting for fire alert.";
+    }
+
+  } catch(error) {
+    console.error(error);
+    alert("Could not enable audio. Check browser permissions.");
+  }
+}
+
+function startAlarm() {
+
+  if (!soundEnabled || alarmSilenced || !fireDetected) return;
+  if (alarmOscillator) return;
+  if (!audioContext || audioContext.state !== "running") return;
+
+  alarmOscillator = audioContext.createOscillator();
+  alarmGain = audioContext.createGain();
+
+  alarmOscillator.type = "square";
+  alarmOscillator.frequency.value = 850;
+  alarmGain.gain.value = 0.12;
+
+  alarmOscillator.connect(alarmGain);
+  alarmGain.connect(audioContext.destination);
+
+  alarmOscillator.start();
+
+  let high = true;
+
+  alarmInterval = setInterval(() => {
+    if (!alarmOscillator) return;
+
+    high = !high;
+    alarmOscillator.frequency.setTargetAtTime(
+      high ? 850 : 600,
+      audioContext.currentTime,
+      0.03
+    );
+
+  }, 400);
+
+  document.getElementById("alarmTitle").textContent =
+    "🚨 FIRE ALARM ACTIVE";
+
+  document.getElementById("alarmInfo").textContent =
+    "Audible emergency warning is playing.";
+}
+
+function stopAlarm() {
+
+  if (alarmInterval) {
+    clearInterval(alarmInterval);
+    alarmInterval = null;
+  }
+
+  if (alarmOscillator) {
+    try {
+      alarmOscillator.stop();
+    } catch(e) {}
+
+    alarmOscillator.disconnect();
+    alarmOscillator = null;
+  }
+
+  if (alarmGain) {
+    alarmGain.disconnect();
+    alarmGain = null;
+  }
+
+  document.getElementById("alarmTitle").textContent =
+    fireDetected ? "Fire alert silenced" : "Alarm inactive";
+
+  document.getElementById("alarmInfo").textContent =
+    fireDetected
+      ? "Fire signal remains active. Check the area."
+      : "No active fire alert.";
+}
+
+function silenceAlarm() {
+
+  alarmSilenced = true;
+  stopAlarm();
+
+}
+
+// ============================================
+// 5. UPDATE FLAME SENSOR
+// ============================================
+
+function updateFlame(flame) {
+
+  const alert = document.getElementById("fireAlert");
+  const tag = document.getElementById("flameTag");
+
+  // Assumption: ESP8266 sends 1 for flame detected.
+  fireDetected = (flame === 1);
+
+  if (fireDetected) {
+
+    document.getElementById("flameValue").textContent = "DETECTED";
+    document.getElementById("flameValue").style.color = "#ff5268";
+
+    tag.textContent = "DANGER";
+    tag.className = "tag danger";
+
+    document.getElementById("flameInfo").textContent =
+      "Flame sensor triggered";
+
+    alert.classList.add("danger");
+
+    document.getElementById("alertTitle").textContent =
+      "🚨 FIRE DETECTED!";
+
+    document.getElementById("alertMessage").textContent =
+      "Flame sensor triggered. Check the monitored area immediately.";
+
+    if (!alarmSilenced) {
+      startAlarm();
+    }
+
+  } else {
+
+    document.getElementById("flameValue").textContent = "NORMAL";
+    document.getElementById("flameValue").style.color = "#22c993";
+
+    tag.textContent = "SAFE";
+    tag.className = "tag";
+
+    document.getElementById("flameInfo").textContent =
+      "No flame signal detected";
+
+    alert.classList.remove("danger");
+
+    document.getElementById("alertTitle").textContent =
+      "🟢 SYSTEM STATUS: NORMAL";
+
+    document.getElementById("alertMessage").textContent =
+      "No flame signal currently reported.";
+
+    alarmSilenced = false;
+    stopAlarm();
+  }
+}
+
+// ============================================
+// 6. UPDATE PIR SENSOR
+// ============================================
+
+function updatePIR(pir) {
+
+  const tag = document.getElementById("pirTag");
+
+  if (pir === 1) {
+
+    document.getElementById("pirValue").textContent = "MOTION";
+    document.getElementById("pirInfo").textContent = "Movement detected";
+
+    tag.textContent = "ACTIVE";
+    tag.className = "tag warning";
+
+  } else {
+
+    document.getElementById("pirValue").textContent = "CLEAR";
+    document.getElementById("pirInfo").textContent = "No movement detected";
+
+    tag.textContent = "CLEAR";
+    tag.className = "tag";
+  }
+}
+
+// ============================================
+// 7. UPDATE CHARTS
+// ============================================
+
+function updateChart(chart, feeds, field) {
+
+  const valid = feeds.filter(f =>
+    f[field] !== null &&
+    f[field] !== undefined &&
+    f[field] !== "" &&
+    Number.isFinite(Number(f[field]))
+  );
+
+  chart.data.labels = valid.map(f =>
+    new Date(f.created_at).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit"
+    })
+  );
+
+  chart.data.datasets[0].data =
+    valid.map(f => Number(f[field]));
+
+  chart.update();
+}
+
+// ============================================
+// 8. UPDATE COMPLETE DASHBOARD
+// ============================================
+
+function updateDashboard(feeds) {
+
+  if (!feeds || feeds.length === 0) {
+    throw new Error("No ThingSpeak sensor readings found.");
+  }
+
+  const latest = feeds[feeds.length - 1];
+
+  // Reject incomplete latest entries.
+  const fields = [
+    latest.field1, latest.field2, latest.field3,
+    latest.field4, latest.field5
+  ];
+
+  if (fields.some(v => v === null || v === undefined || v === "")) {
+    throw new Error("Latest sensor entry has missing fields.");
+  }
+
+  const values = fields.map(Number);
+
+  if (!values.every(Number.isFinite)) {
+    throw new Error("Invalid sensor data received.");
+  }
+
+  const [flame, gas, temp, humidity, pir] = values;
+
+  updateFlame(flame);
+  updatePIR(pir);
+
+  document.getElementById("gasValue").textContent = gas.toFixed(0);
+  document.getElementById("tempValue").textContent = temp.toFixed(1);
+  document.getElementById("humidityValue").textContent = humidity.toFixed(1);
+
+  document.getElementById("gasTag").textContent = "READING";
+
+  updateChart(charts.temp, feeds, "field3");
+  updateChart(charts.humidity, feeds, "field4");
+  updateChart(charts.gas, feeds, "field2");
+  updateChart(charts.flame, feeds, "field1");
+
+  document.getElementById("updatedAt").textContent =
+    new Date(latest.created_at).toLocaleString();
+}
+
+// ============================================
+// 9. FETCH THINGSPEAK DATA
+// ============================================
+
+async function fetchThingSpeak() {
+
+  const status = document.getElementById("tsConnection");
+
+  if (READ_API_KEY === "PASTE_NEW_READ_API_KEY_HERE") {
+    status.textContent = "● Read API Key Required";
+    status.className = "connection offline";
+    return;
+  }
+
+  try {
+
+    const response = await fetch(THINGSPEAK_URL, {
+      cache: "no-store"
+    });
+
+    if (!response.ok) {
+      throw new Error("HTTP error " + response.status);
+    }
+
+    const data = await response.json();
+
+    updateDashboard(data.feeds);
+
+    status.textContent = "● ThingSpeak Connected";
+    status.className = "connection";
+
+  } catch(error) {
+
+    console.error("ThingSpeak:", error);
+
+    status.textContent = "● Connection Error";
+    status.className = "connection offline";
+  }
+}
+
+// ============================================
+// 10. START BOTH CONNECTIONS
+// ============================================
+
+// Camera and ThingSpeak start independently.
+connectCamera();
+fetchThingSpeak();
+
+// Refresh sensor information every 15 seconds.
+setInterval(fetchThingSpeak, 15000);
+
+</script>
+</body>
+</html>
